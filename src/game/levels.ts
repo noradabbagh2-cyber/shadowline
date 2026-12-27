@@ -30,6 +30,19 @@ export function referenceLayout(): Layout {
   };
 }
 
+/**
+ * What the player sees when a level opens.
+ * Level 1 opens with the reactor too close to the habitat (same direction, over the limit), so the
+ * player has to change something. Level 2 always opens with the published reference layout.
+ */
+export function startLayout(levelId: Level['id']): Layout {
+  const layout = referenceLayout();
+  if (levelId === 1) {
+    layout.reactor = polar(layout.habitat, V.LAYOUT_HABITAT_BEARING_DEG + 180, V.LAYOUT_LEVEL1_START_DISTANCE_M);
+  }
+  return layout;
+}
+
 export function defaultSettings(): Settings {
   return {
     habitatHoursPerDay: V.HABITAT_HOURS_DEFAULT,
@@ -46,7 +59,7 @@ export const LEVELS: readonly Level[] = [
     missionDays: V.MISSION_DAYS_SORTIE,
     scienceSite: SCIENCE_SITE,
     brief:
-      'A crew visits for 33 days. The reactor sits 1 km from the habitat, with its shadow shield pointed at the crew. Check the published layout against the crew limit, then submit it.',
+      'A crew visits for 33 days, but the reactor was placed too close to the habitat and the crew would get too much radiation. Drag the reactor on the map to fix the layout, then submit it.',
   },
   {
     id: 2,
@@ -54,6 +67,6 @@ export const LEVELS: readonly Level[] = [
     missionDays: V.MISSION_DAYS_OUTPOST,
     scienceSite: SCIENCE_SITE,
     brief:
-      'Same base, but now the crew stays all year. Nothing on the map moved, yet the layout is over the limit. Redesign it: use distance, regolith berms, terrain, or an EVA route that stays in the shield shadow.',
+      'Now the crew stays all year. This is the published layout, with the reactor 1 km from the habitat. It is within the limit for a 33-day visit, but not for 365 days. Redesign it: use distance, regolith berms, terrain, or an EVA route that stays in the shield shadow.',
   },
 ];

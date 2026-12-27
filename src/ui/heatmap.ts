@@ -8,6 +8,9 @@ import type { Terrain } from '../physics/terrain';
 /** Colour scale spans this many decades either side of the limit. */
 export const DECADES = 2;
 
+/** At or below this fraction of the limit the map has no color (fully transparent). */
+export const NO_COLOR_RATIO = 10 ** -DECADES;
+
 type RGBA = [number, number, number, number];
 const BELOW: RGBA[] = [
   [40, 110, 200, 0],

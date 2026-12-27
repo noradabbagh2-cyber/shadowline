@@ -3,9 +3,11 @@
  */
 import { describe, expect, it } from 'vitest';
 import { V, FlatTerrain, distance, inShieldCone, terrainPathLengthM } from '../src/physics';
-import { LEVELS, SCIENCE_SITE, defaultSettings, referenceLayout } from '../src/game/levels';
-import { evaluate, evaRoute } from '../src/game/scoring';
+import { LEVELS, SCIENCE_SITE, defaultSettings, referenceLayout, startLayout } from '../src/game/levels';
+import { CONSTANTS } from '../src/physics/constants';
+import { evaluate, evaRoute, shieldingPenalty } from '../src/game/scoring';
 import { explain } from '../src/game/explain';
+import { NO_COLOR_RATIO, doseColor } from '../src/ui/heatmap';
 import { loadShippedTerrain } from './helpers';
 
 const terrain = loadShippedTerrain();
@@ -60,6 +62,35 @@ describe.each([
     const a = evaluate(referenceLayout(), defaultSettings(), level1, t).exposure.reactorMsv;
     const b = evaluate(referenceLayout(), defaultSettings(), level2, t).exposure.reactorMsv;
     expect(a / b).toBeCloseTo(33 / 365, 9);
+  });
+});
+
+describe('V-17 how each level opens', () => {
+  it('Level 1 opens over the limit, so the player has to change something', () => {
+    const ev = evaluate(startLayout(1), defaultSettings(), level1, terrain);
+    expect(ev.exposure.reactorMsv).toBeCloseTo(37.8, 1);
+    expect(ev.withinLimit).toBe(false);
+    expect(ev.score).toBe(0);
+  });
+  it('sliders alone cannot fix the Level 1 opening layout', () => {
+    const start = startLayout(1);
+    for (const habitatShieldFactor of [V.HABITAT_SHIELD_FACTOR_MIN, 1]) {
+      for (const k of [V.K_SLIDER_MIN_PER_CM, V.K_SLIDER_MAX_PER_CM]) {
+        for (const habitatHoursPerDay of [0, V.HOURS_PER_DAY - V.MIN_EVA_HOURS]) {
+          const s = { ...defaultSettings(), habitatShieldFactor, k, habitatHoursPerDay };
+          expect(evaluate(start, s, level1, terrain).withinLimit).toBe(false);
+        }
+      }
+    }
+  });
+  it('moving only the reactor back to 1 km fixes Level 1', () => {
+    const fixed = { ...startLayout(1), reactor: referenceLayout().reactor };
+    expect(evaluate(fixed, defaultSettings(), level1, terrain).withinLimit).toBe(true);
+  });
+  it('Level 2 opens with the published layout, at about 59 mSv', () => {
+    expect(startLayout(2)).toEqual(referenceLayout());
+    const ev = evaluate(startLayout(2), defaultSettings(), level2, terrain);
+    expect(Math.round(ev.exposure.reactorMsv)).toBe(59);
   });
 });
 
@@ -128,8 +159,8 @@ describe('V-13b berm on the real terrain', () => {
 describe('V-14 scoring', () => {
   const s = defaultSettings();
   it('lower dose scores higher, all else equal (ALARA)', () => {
-    const a = evaluate(referenceLayout(), s, level1, flat);
-    const b = evaluate(referenceLayout(), { ...s, habitatShieldFactor: 0.05 }, level1, flat);
+    const a = evaluate(referenceLayout(), { ...s, habitatHoursPerDay: 16 }, level1, flat);
+    const b = evaluate(referenceLayout(), s, level1, flat);
     expect(b.exposure.reactorMsv).toBeLessThan(a.exposure.reactorMsv);
     expect(b.score).toBeGreaterThan(a.score);
   });
@@ -138,6 +169,32 @@ describe('V-14 scoring', () => {
     expect(a.scoreParts.cable).toBeCloseTo(-73, 6);
     expect(a.scoreParts.regolith).toBeCloseTo(0, 12);
     expect(a.scoreParts.power).toBe(1000);
+  });
+  it('habitat shielding costs 20 points each time the indoor dose is cut in half', () => {
+    expect(V.SCORE_SHIELDING_PENALTY_PER_HALVING).toBe(20);
+    expect(CONSTANTS.SCORE_SHIELDING_PENALTY_PER_HALVING.kind).toBe('game');
+    expect(shieldingPenalty(1)).toBeCloseTo(0, 12);
+    expect(shieldingPenalty(0.5)).toBeCloseTo(20, 9);
+    expect(shieldingPenalty(0.25)).toBeCloseTo(40, 9);
+    expect(shieldingPenalty(0.05) - shieldingPenalty(0.1)).toBeCloseTo(20, 9);
+  });
+  it('the score is the sum of its parts, shielding included', () => {
+    const a = evaluate(referenceLayout(), s, level1, terrain);
+    expect(a.scoreParts.shielding).toBeCloseTo(-66.4, 1);
+    expect(a.score).toBe(Math.round(Object.values(a.scoreParts).reduce((x, y) => x + y, 0)));
+  });
+  it('maximum shielding is a trade-off: worth it close to the reactor, not far away', () => {
+    const { habitat } = referenceLayout();
+    const dx = SCIENCE_SITE.x - habitat.x;
+    const dy = SCIENCE_SITE.y - habitat.y;
+    const len = Math.hypot(dx, dy);
+    // reactor in line with the habitat and the science site, `d` meters from the habitat
+    const score = (d: number, habitatShieldFactor: number) => {
+      const reactor = { x: habitat.x - (dx / len) * d, y: habitat.y - (dy / len) * d };
+      return evaluate({ ...referenceLayout(), reactor }, { ...s, habitatShieldFactor }, level2, terrain).score;
+    };
+    expect(score(1000, 0.05)).toBeGreaterThan(score(1000, 0.1));
+    expect(score(2000, 0.05)).toBeLessThan(score(2000, 0.1));
   });
 });
 
@@ -159,5 +216,16 @@ describe('V-15 explanations and wording', () => {
     }
     const ok = explain(evaluate(referenceLayout(), s, level1, terrain), level1);
     expect(ok.headline).toBe('Within NASA-STD-3001 limits under these assumptions');
+  });
+});
+
+describe('V-18 "No color" on the dose map', () => {
+  const opacity = (msv: number) => doseColor(msv / V.CREW_LIMIT_NUCLEAR_MSV)[3];
+  it('the legend threshold is 0.2 mSv', () => {
+    expect(V.CREW_LIMIT_NUCLEAR_MSV * NO_COLOR_RATIO).toBeCloseTo(0.2, 9);
+  });
+  it('0.2 mSv and below has no color; above it has color', () => {
+    for (const msv of [0, 0.01, 0.1, 0.2]) expect(opacity(msv)).toBeCloseTo(0, 6);
+    for (const msv of [0.21, 1, 20, 2000]) expect(opacity(msv)).toBeGreaterThan(0);
   });
 });

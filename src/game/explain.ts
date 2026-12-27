@@ -26,7 +26,7 @@ export function explain(ev: Evaluation, level: Level): Explanation {
       `${msv(x.evaMsv)} mSv comes from ${x.evaHoursPerDay} h/day on the EVA route and ${msv(x.habitatMsv)} mSv from time inside the habitat.`,
     );
     if (ev.doseFractionOfLimit > 0.5) {
-      suggestions.push('ALARA: the limit is a ceiling, not a target. Lower dose still scores higher.');
+      suggestions.push('ALARA: the limit is a ceiling, not a target. Lowering the dose earns points, but shielding, cable and regolith cost points.');
     }
     return {
       headline: 'Within NASA-STD-3001 limits under these assumptions',

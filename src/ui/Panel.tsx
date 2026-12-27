@@ -1,10 +1,12 @@
+import type { ReactNode } from 'react';
 import { V } from '../physics/constants';
-import type { Evaluation } from '../game/scoring';
+import { shieldingPenalty, type Evaluation } from '../game/scoring';
 import type { Explanation } from '../game/explain';
 import type { Level, Settings } from '../game/types';
 import { fmtDist, fmtInt, fmtMsv, fmtPct } from './format';
+import { termMarker } from './Terms';
 
-function Meter(p: { label: string; value: string; limit: string; fraction: number; tone: 'ok' | 'warn' | 'bad' | 'neutral'; note?: string }) {
+function Meter(p: { label: string; value: ReactNode; limit: string; fraction: number; tone: 'ok' | 'warn' | 'bad' | 'neutral'; note?: ReactNode }) {
   return (
     <div className="meter">
       <div className="meter-head">
@@ -22,14 +24,14 @@ function Meter(p: { label: string; value: string; limit: string; fraction: numbe
 }
 
 function Slider(p: {
-  label: string;
+  label: ReactNode;
   value: number;
   min: number;
   max: number;
   step: number;
   display: string;
   tag?: string;
-  hint?: string;
+  hint?: ReactNode;
   onChange: (v: number) => void;
 }) {
   return (
@@ -54,18 +56,19 @@ function Slider(p: {
 }
 
 export function Verdict({ ev, ex }: { ev: Evaluation; ex: Explanation }) {
+  const mark = termMarker();
   return (
     <section className={`verdict ${ev.withinLimit ? 'ok' : 'bad'}`} data-testid="verdict">
-      <h2>{ex.headline}</h2>
+      <h2>{mark(ex.headline)}</h2>
       {ex.reasons.map((r) => (
-        <p key={r}>{r}</p>
+        <p key={r}>{mark(r)}</p>
       ))}
       {ex.suggestions.length > 0 && (
         <>
           <h3>{ev.withinLimit ? 'Keep going' : 'What you can change'}</h3>
           <ul>
             {ex.suggestions.map((s) => (
-              <li key={s}>{s}</li>
+              <li key={s}>{mark(s)}</li>
             ))}
           </ul>
         </>
@@ -76,6 +79,8 @@ export function Verdict({ ev, ex }: { ev: Evaluation; ex: Explanation }) {
 
 export function Readouts({ ev, level }: { ev: Evaluation; level: Level }) {
   const x = ev.exposure;
+  const mark = termMarker();
+  const markScore = termMarker();
   const doseTone = !ev.withinLimit ? 'bad' : ev.doseFractionOfLimit > 0.5 ? 'warn' : 'ok';
   const signed = (v: number) => (Math.round(v) < 0 ? `−${fmtInt(-v)}` : Math.round(v) > 0 ? `+${fmtInt(v)}` : '0');
   return (
@@ -83,11 +88,11 @@ export function Readouts({ ev, level }: { ev: Evaluation; level: Level }) {
       <h3>Readouts vs limits</h3>
       <Meter
         label="Reactor dose, this mission"
-        value={`${fmtMsv(x.reactorMsv)} mSv`}
+        value={mark(`${fmtMsv(x.reactorMsv)} mSv`)}
         limit={`${V.CREW_LIMIT_NUCLEAR_MSV} mSv`}
         fraction={ev.doseFractionOfLimit}
         tone={doseTone}
-        note={`Crew limit for nuclear sources (NASA-STD-3001), above background. Habitat ${fmtMsv(x.habitatMsv)} mSv + EVA ${fmtMsv(x.evaMsv)} mSv.`}
+        note={mark(`Crew limit for nuclear sources (NASA-STD-3001), above background. Habitat ${fmtMsv(x.habitatMsv)} mSv + EVA ${fmtMsv(x.evaMsv)} mSv.`)}
       />
       <Meter
         label="Natural background, this mission"
@@ -100,7 +105,7 @@ export function Readouts({ ev, level }: { ev: Evaluation; level: Level }) {
       <div className="stats">
         <div>
           <span>Power delivered</span>
-          <b>{ev.powerKwe} kWe</b>
+          <b>{mark(`${ev.powerKwe} kWe`)}</b>
         </div>
         <div>
           <span>Cable</span>
@@ -109,7 +114,7 @@ export function Readouts({ ev, level }: { ev: Evaluation; level: Level }) {
           </b>
         </div>
         <div>
-          <span>Regolith moved</span>
+          <span>{mark('Regolith moved')}</span>
           <b>{fmtInt(ev.regolithTonnes)} t</b>
         </div>
         <div>
@@ -125,8 +130,9 @@ export function Readouts({ ev, level }: { ev: Evaluation; level: Level }) {
           <b>{ev.withinLimit ? fmtInt(ev.score) : 'No score: over limit'}</b>
         </div>
         <div className="note">
-          Power {signed(ev.scoreParts.power)} · cable {signed(ev.scoreParts.cable)} · regolith{' '}
-          {signed(ev.scoreParts.regolith)} · dose (ALARA) {signed(ev.scoreParts.dose)}
+          Power {signed(ev.scoreParts.power)} · cable {signed(ev.scoreParts.cable)} · {markScore('regolith')}{' '}
+          {signed(ev.scoreParts.regolith)} · shielding {signed(ev.scoreParts.shielding)} · dose{' '}
+          <span className="nowrap">({markScore('ALARA')})</span> {signed(ev.scoreParts.dose)}
         </div>
       </div>
     </section>
@@ -134,6 +140,7 @@ export function Readouts({ ev, level }: { ev: Evaluation; level: Level }) {
 }
 
 export function Controls({ settings, onChange }: { settings: Settings; onChange: (s: Settings) => void }) {
+  const mark = termMarker();
   const evaHours = V.HOURS_PER_DAY - settings.habitatHoursPerDay;
   const bermFactor = Math.exp(settings.k * settings.bermThicknessM * V.CM_PER_M);
   return (
@@ -146,7 +153,7 @@ export function Controls({ settings, onChange }: { settings: Settings; onChange:
         max={V.HOURS_PER_DAY - V.MIN_EVA_HOURS}
         step={1}
         display={`${settings.habitatHoursPerDay} h`}
-        hint={`Leaves ${evaHours} h/day on the EVA route. The mission needs at least ${V.MIN_EVA_HOURS} h/day of EVA.`}
+        hint={mark(`Leaves ${evaHours} h/day on the EVA route. The mission needs at least ${V.MIN_EVA_HOURS} h/day of EVA.`)}
         onChange={(v) => onChange({ ...settings, habitatHoursPerDay: v })}
       />
       <Slider
@@ -156,11 +163,11 @@ export function Controls({ settings, onChange }: { settings: Settings; onChange:
         max={1}
         step={0.05}
         display={`× ${settings.habitatShieldFactor.toFixed(2)}`}
-        hint="Fraction of the outdoor reactor dose that reaches the crew indoors."
+        hint={`Fraction of the outdoor reactor dose that reaches the crew indoors. Every time you cut it in half, it costs ${V.SCORE_SHIELDING_PENALTY_PER_HALVING} points. Cost now: ${fmtInt(shieldingPenalty(settings.habitatShieldFactor))} points.`}
         onChange={(v) => onChange({ ...settings, habitatShieldFactor: v })}
       />
       <Slider
-        label="Regolith attenuation k"
+        label={mark('Regolith attenuation k')}
         tag="contested parameter"
         value={settings.k}
         min={V.K_SLIDER_MIN_PER_CM}

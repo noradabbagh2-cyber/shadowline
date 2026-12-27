@@ -392,6 +392,13 @@ export const CONSTANTS = {
     url: URL_NETS,
     note: 'The published 1 km standoff, with the habitat on the shield axis.',
   },
+  LAYOUT_LEVEL1_START_DISTANCE_M: {
+    value: 300,
+    unit: 'm',
+    label: 'Level 1 opening layout: reactor-to-habitat distance',
+    kind: 'scenario',
+    source: 'Game-design choice, not a published value: deliberately too close, so Level 1 opens over the limit and the player has to redesign it.',
+  },
   LAYOUT_SITE_OFF_AXIS_DEG: {
     value: 40,
     unit: '° off the shield axis',
@@ -429,12 +436,19 @@ export const CONSTANTS = {
     kind: 'game',
     source: 'Game-design weight (excavation effort).',
   },
+  SCORE_SHIELDING_PENALTY_PER_HALVING: {
+    value: 20,
+    unit: 'pts per halving of indoor dose',
+    label: 'Score: habitat shielding penalty',
+    kind: 'game',
+    source: 'Game-design choice, not a published cost. Each time the habitat shielding factor is cut in half (1 → 0.5 → 0.25 …) the score drops by this much, so better shielding is a trade-off instead of free.',
+  },
   SCORE_DOSE_PENALTY_AT_LIMIT: {
     value: 400,
     unit: 'pts at 100% of limit',
     label: 'Score: ALARA dose penalty',
     kind: 'game',
-    source: 'Game-design weight. Scales linearly with reactor dose ÷ 20 mSv limit, so lower dose always scores higher (ALARA).',
+    source: 'Game-design weight. Scales linearly with reactor dose ÷ 20 mSv limit, so lower dose always loses fewer points here (ALARA).',
   },
 } as const satisfies Record<string, Constant>;
 

@@ -3,19 +3,24 @@ import { V } from './physics/constants';
 import { computeDoseField } from './physics/field';
 import type { Terrain } from './physics/terrain';
 import { explain } from './game/explain';
-import { LEVELS, defaultSettings, referenceLayout } from './game/levels';
+import { LEVELS, defaultSettings, startLayout } from './game/levels';
 import { evaluate } from './game/scoring';
 import type { Layout, Settings } from './game/types';
 import { AssumptionsDrawer } from './ui/AssumptionsDrawer';
 import { MapCanvas, type Tool } from './ui/MapCanvas';
 import { Controls, Readouts, Verdict } from './ui/Panel';
-import { DECADES, doseColor } from './ui/heatmap';
+import { DECADES, NO_COLOR_RATIO, doseColor } from './ui/heatmap';
 import { fmtInt } from './ui/format';
+import { termMarker } from './ui/Terms';
 import { loadTerrain } from './ui/loadTerrain';
 
 /** Heatmap grid size: coarse while dragging so the map stays live, fine when idle. */
 const FIELD_N_DRAG = 56;
 const FIELD_N_IDLE = 200;
+
+/** Each level keeps its own layout and sliders, so work in Level 1 never changes how Level 2 opens. */
+const startLayouts = () => LEVELS.map((l) => startLayout(l.id));
+const startSettings = () => LEVELS.map(defaultSettings);
 
 export function App() {
   const [terrain, setTerrain] = useState<Terrain | null>(null);
@@ -30,8 +35,8 @@ export function App() {
 
 function Game({ terrain }: { terrain: Terrain }) {
   const [levelIndex, setLevelIndex] = useState(0);
-  const [layout, setLayout] = useState<Layout>(referenceLayout);
-  const [settings, setSettings] = useState<Settings>(defaultSettings);
+  const [layouts, setLayouts] = useState<Layout[]>(startLayouts);
+  const [allSettings, setAllSettings] = useState<Settings[]>(startSettings);
   const [tool, setTool] = useState<Tool>('move');
   const [dragging, setDragging] = useState(false);
   const [showHeatmap, setShowHeatmap] = useState(true);
@@ -40,6 +45,13 @@ function Game({ terrain }: { terrain: Terrain }) {
   const [summary, setSummary] = useState(false);
 
   const level = LEVELS[levelIndex];
+  const layout = layouts[levelIndex];
+  const settings = allSettings[levelIndex];
+  const setLayout = (next: Layout) => setLayouts((all) => all.map((l, i) => (i === levelIndex ? next : l)));
+  const openLevel = (i: number) => {
+    setLevelIndex(i);
+    setTool('move');
+  };
   const ev = useMemo(() => evaluate(layout, settings, level, terrain), [layout, settings, level, terrain]);
   const ex = useMemo(() => explain(ev, level), [ev, level]);
 
@@ -58,9 +70,9 @@ function Game({ terrain }: { terrain: Terrain }) {
   );
 
   const changeSettings = (s: Settings) => {
-    setSettings(s);
+    setAllSettings((all) => all.map((old, i) => (i === levelIndex ? s : old)));
     if (s.bermThicknessM !== settings.bermThicknessM) {
-      setLayout((l) => ({ ...l, berms: l.berms.map((b) => ({ ...b, thicknessM: s.bermThicknessM })) }));
+      setLayout({ ...layout, berms: layout.berms.map((b) => ({ ...b, thicknessM: s.bermThicknessM })) });
     }
   };
 
@@ -68,13 +80,13 @@ function Game({ terrain }: { terrain: Terrain }) {
     const next = scores.slice();
     next[levelIndex] = ev.score;
     setScores(next);
-    if (levelIndex === 0) setLevelIndex(1);
+    if (levelIndex === 0) openLevel(1);
     else setSummary(true);
   };
 
   const restart = () => {
-    setLayout(referenceLayout());
-    setSettings(defaultSettings());
+    setLayouts(startLayouts());
+    setAllSettings(startSettings());
     setScores([null, null]);
     setLevelIndex(0);
     setSummary(false);
@@ -125,8 +137,8 @@ function Game({ terrain }: { terrain: Terrain }) {
               Remove last berm ({layout.berms.length})
             </button>
           )}
-          <button className="ghost" onClick={() => setLayout(referenceLayout())}>
-            Reset to 1 km layout
+          <button className="ghost" onClick={() => setLayout(startLayout(level.id))}>
+            {level.id === 1 ? 'Reset to starting layout' : 'Reset to 1 km layout'}
           </button>
           <label className="check">
             <input type="checkbox" checked={showHeatmap} onChange={(e) => setShowHeatmap(e.target.checked)} /> Dose map
@@ -135,7 +147,8 @@ function Game({ terrain }: { terrain: Terrain }) {
         {showHeatmap && (
           <div className="legend">
             <div className="legend-title">
-              Reactor dose if you stood here outdoors all {level.missionDays} days (mSv)
+              Reactor dose if you stood here outdoors all {level.missionDays} days{' '}
+              <span className="nowrap">({termMarker()('mSv')})</span>
             </div>
             <div className="legend-bar" style={{ background: legendStops }} />
             <div className="legend-ticks">
@@ -147,6 +160,10 @@ function Game({ terrain }: { terrain: Terrain }) {
             </div>
             <div className="legend-note">
               <i className="swatch" /> White line: {limit} mSv crew limit · dashed: shield shadow edge
+            </div>
+            <div className="legend-note">
+              <i className="swatch-none" /> No color: under {limit * NO_COLOR_RATIO} mSv from the reactor, usually because
+              hills or berms block it. Cosmic rays still reach here.
             </div>
           </div>
         )}
@@ -171,7 +188,7 @@ function Game({ terrain }: { terrain: Terrain }) {
                 key={l.id}
                 className={i === levelIndex ? 'active' : ''}
                 disabled={locked}
-                onClick={() => setLevelIndex(i)}
+                onClick={() => openLevel(i)}
                 title={locked ? 'Submit Level 1 first' : undefined}
               >
                 <span>Level {l.id}</span>
@@ -184,7 +201,7 @@ function Game({ terrain }: { terrain: Terrain }) {
           })}
         </nav>
 
-        <p className="brief">{level.brief}</p>
+        <p className="brief">{termMarker()(level.brief)}</p>
 
         <Verdict ev={ev} ex={ex} />
 

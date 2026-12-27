@@ -6,8 +6,8 @@
 A browser game about one question: **how close can a 100 kWe fission reactor sit to astronauts on the Moon?**
 
 You lay out a lunar south pole base on real LOLA terrain: a reactor, a crew habitat, and an EVA route to a
-science site. You trade off power delivered, cable mass, regolith moved, and crew radiation dose against
-NASA's published limits.
+science site. You trade off power delivered, cable mass, regolith moved, habitat shielding, and crew
+radiation dose against NASA's published limits.
 
 ![Level 2: the published 1 km layout is over the limit for a 365-day stay](docs/level2-fail.png)
 
@@ -18,12 +18,15 @@ is 5 rem/yr at 1 km inside the shield's 36° shadow and 50 rem/yr outside it. Th
 is stricter: 2 rem (20 mSv) per mission year. The gap closes only because Artemis crews stay about 33 days and
 spend most of that time indoors. A permanent outpost removes that operational credit.
 
-The game teaches this in two levels, using the same layout:
+The game teaches this in two levels. The published 1 km layout passes for a short visit and fails for a year:
 
 | Level | Mission | Result for the published 1 km layout |
 |---|---|---|
 | 1. Artemis Sortie | 33 days | 5.3 mSv, within the 20 mSv limit |
 | 2. Permanent Outpost | 365 days | 59 mSv, 2.9× the limit: the player must redesign |
+
+Level 1 opens with the reactor only 300 m from the habitat (38 mSv, over the limit), so the player has to fix the
+layout first. Level 2 always opens with the published 1 km layout.
 
 In Level 2 the player can use distance (costs cable mass), a regolith berm (costs excavation), terrain masking,
 or an EVA route that stays inside the shield shadow.
@@ -33,7 +36,7 @@ or an EVA route that stays inside the shield shadow.
 ```bash
 npm install
 npm run dev        # development server
-npm test           # verification suite (94 tests)
+npm test           # verification suite (109 tests)
 npm run build      # static files in dist/
 ```
 
@@ -91,12 +94,14 @@ These are flagged in `constants.ts` and in the drawer. Review them before presen
 | 20 h/day in habitat (default), 4 h/day minimum EVA | Scenario settings, not a published crew timeline |
 | Habitat shielding factor 0.1 | Default from the project brief, not a published habitat design value |
 | Science site position; starting reactor position on the tile | Game scenario |
+| Level 1 opening distance, 300 m | Game-design choice: deliberately too close |
 | Score weights | Game design |
+| Habitat shielding cost, 20 points per halving of indoor dose | Game-design choice, not a published cost |
 | Citations | Taken from the project brief. Only the PGDA terrain page was fetched and checked during the build; the other documents were not re-read. |
 
 ## Verification results
 
-Run `npm test`. Last run: **94 of 94 passing** (3 files). Full matrix: [`docs/requirements.md`](docs/requirements.md).
+Run `npm test`. Last run (2026-12-27): **109 of 109 passing** (4 files). Full matrix: [`docs/requirements.md`](docs/requirements.md).
 
 | Check | Expected | Result | Status |
 |---|---|---|---|
@@ -108,9 +113,10 @@ Run `npm test`. Last run: **94 of 94 passing** (3 files). Full matrix: [`docs/re
 | Year-round outdoor occupancy at 1 km in cone | 50 mSv (2.5× limit) | 50 mSv | Pass |
 | Year-round boundary by inverse square | ≈1.6 km in cone, ≈5 km outside | 1581 m, 5000 m | Pass |
 | Level 1, published 1 km layout (real terrain and flat) | within 20 mSv | 5.3 mSv | Pass |
-| Level 2, same layout | over 20 mSv | 59 mSv | Pass |
+| Level 1 opening layout (reactor 300 m away) | over 20 mSv | 37.8 mSv | Pass |
+| Level 2, published 1 km layout | over 20 mSv | 59 mSv | Pass |
 | Level 2 solvable by alignment, distance, berm | within 20 mSv | yes (each tested) | Pass |
-| Every constant appears in the Assumptions drawer with value and source | all | 50 of 50 | Pass |
+| Every constant appears in the Assumptions drawer with value and source | all | 52 of 52 | Pass |
 | `npm run build` output runs with no server | opens from `file://` | yes, no console errors | Pass |
 | Map update after a drag | under 2 s | ~0.1 s per drag step, ~0.5 s final refresh (headless Chromium) | Pass |
 
@@ -135,6 +141,19 @@ One model behavior worth knowing for a demo: a 3 m berm only blocks if the sight
 crew passes below its top. On this rugged tile the science site is 40–55 m above the starting reactor, so a berm
 25 m out is overlooked and does nothing, while the same berm 10 m out works. The game labels such berms
 "not blocking".
+
+## Changes since the hackathon
+
+The version submitted to NASA Space Apps 2026 is saved as the git tag `hackathon-version`. Since then, player
+feedback led to these changes:
+
+- Level 1 opens over the limit, so the player has to change the layout.
+- The legend no longer covers the instructions or dose readout on narrow screens.
+- The legend explains what areas with no color mean.
+- mSv, EVA, ALARA, regolith and kWe have short explanations.
+- Better habitat shielding costs points.
+
+The radiation model and its published values did not change.
 
 ## Next steps
 
@@ -168,7 +187,7 @@ upload commits. The original local git history, all authored as "Claude", is:
 preprocess/terrain.py     LOLA GeoTIFF → public/terrain/<site>.bin + .json
 src/physics/              dose engine (pure TypeScript, no UI): constants, dose, exposure, cable, terrain, field
 src/game/                 levels, scoring, plain-language explanations
-src/ui/                   map canvas, heatmap, panel, Assumptions drawer
-tests/                    verification suite (V-01 … V-16)
+src/ui/                   map canvas, heatmap, panel, term explanations, Assumptions drawer
+tests/                    verification suite (V-01 … V-19)
 docs/requirements.md      requirements verification matrix
 ```

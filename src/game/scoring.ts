@@ -3,7 +3,8 @@
  *
  * Hard rule: reactor dose over the mission above the NASA-STD-3001
  * nuclear-source limit (20 mSv per mission year) fails the layout outright.
- * Otherwise: score = power reward − cable penalty − regolith penalty − ALARA dose penalty.
+ * Otherwise: score = power reward − cable penalty − regolith penalty
+ * − habitat shielding penalty − ALARA dose penalty.
  * All weights are game-design choices, listed in constants.ts.
  */
 import { V } from '../physics/constants';
@@ -24,7 +25,12 @@ export interface Evaluation {
   powerKwe: number;
   withinLimit: boolean;
   score: number;
-  scoreParts: { power: number; cable: number; regolith: number; dose: number };
+  scoreParts: { power: number; cable: number; regolith: number; shielding: number; dose: number };
+}
+
+/** Points paid for habitat shielding: a fixed price each time the indoor dose is cut in half. */
+export function shieldingPenalty(habitatShieldFactor: number): number {
+  return Math.log2(1 / habitatShieldFactor) * V.SCORE_SHIELDING_PENALTY_PER_HALVING;
 }
 
 export function evaRoute(layout: Layout, level: Level) {
@@ -55,9 +61,10 @@ export function evaluate(layout: Layout, settings: Settings, level: Level, terra
     power: powerKwe * V.SCORE_POWER_POINTS_PER_KWE,
     cable: -cableKg * V.SCORE_CABLE_PENALTY_PER_KG,
     regolith: -regolithTonnes * V.SCORE_REGOLITH_PENALTY_PER_TONNE,
+    shielding: -shieldingPenalty(settings.habitatShieldFactor),
     dose: -doseFractionOfLimit * V.SCORE_DOSE_PENALTY_AT_LIMIT,
   };
-  const raw = scoreParts.power + scoreParts.cable + scoreParts.regolith + scoreParts.dose;
+  const raw = scoreParts.power + scoreParts.cable + scoreParts.regolith + scoreParts.shielding + scoreParts.dose;
 
   return {
     exposure,
