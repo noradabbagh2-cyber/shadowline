@@ -6,8 +6,8 @@
 A browser game about one question: **how close can a 100 kWe fission reactor sit to astronauts on the Moon?**
 
 You lay out a lunar south pole base on real LOLA terrain: a reactor, a crew habitat, and an EVA route to a
-science site. You trade off power delivered, cable mass, regolith moved, habitat shielding, and crew
-radiation dose against NASA's published limits.
+science site. You trade off power delivered, cable mass, regolith moved, habitat shielding, extra
+walking, and crew radiation dose against NASA's published limits.
 
 ![Level 2: the published 1 km layout is over the limit for a 365-day stay](docs/level2-fail.png)
 
@@ -36,7 +36,7 @@ or an EVA route that stays inside the shield shadow.
 ```bash
 npm install
 npm run dev        # development server
-npm test           # verification suite (109 tests)
+npm test           # verification suite (113 tests)
 npm run build      # static files in dist/
 ```
 
@@ -97,11 +97,12 @@ These are flagged in `constants.ts` and in the drawer. Review them before presen
 | Level 1 opening distance, 300 m | Game-design choice: deliberately too close |
 | Score weights | Game design |
 | Habitat shielding cost, 20 points per halving of indoor dose | Game-design choice, not a published cost |
+| Extra walking cost, 10 points per 100 m beyond the straight line to the science site | Game-design choice, not a published cost |
 | Citations | Taken from the project brief. Only the PGDA terrain page was fetched and checked during the build; the other documents were not re-read. |
 
 ## Verification results
 
-Run `npm test`. Last run (2026-12-27): **109 of 109 passing** (4 files). Full matrix: [`docs/requirements.md`](docs/requirements.md).
+Run `npm test`. Last run (2026-12-27): **113 of 113 passing** (4 files). Full matrix: [`docs/requirements.md`](docs/requirements.md).
 
 | Check | Expected | Result | Status |
 |---|---|---|---|
@@ -116,7 +117,7 @@ Run `npm test`. Last run (2026-12-27): **109 of 109 passing** (4 files). Full ma
 | Level 1 opening layout (reactor 300 m away) | over 20 mSv | 37.8 mSv | Pass |
 | Level 2, published 1 km layout | over 20 mSv | 59 mSv | Pass |
 | Level 2 solvable by alignment, distance, berm | within 20 mSv | yes (each tested) | Pass |
-| Every constant appears in the Assumptions drawer with value and source | all | 52 of 52 | Pass |
+| Every constant appears in the Assumptions drawer with value and source | all | 53 of 53 | Pass |
 | `npm run build` output runs with no server | opens from `file://` | yes, no console errors | Pass |
 | Map update after a drag | under 2 s | ~0.1 s per drag step, ~0.5 s final refresh (headless Chromium) | Pass |
 
@@ -152,6 +153,8 @@ feedback led to these changes:
 - The legend explains what areas with no color mean.
 - mSv, EVA, ALARA, regolith and kWe have short explanations.
 - Better habitat shielding costs points.
+
+Testing those changes led to one more: long detours on the EVA route now cost points.
 
 The radiation model and its published values did not change.
 

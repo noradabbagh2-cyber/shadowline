@@ -443,6 +443,13 @@ export const CONSTANTS = {
     kind: 'game',
     source: 'Game-design choice, not a published cost. Each time the habitat shielding factor is cut in half (1 → 0.5 → 0.25 …) the score drops by this much, so better shielding is a trade-off instead of free.',
   },
+  SCORE_EXTRA_WALK_PENALTY_PER_100M: {
+    value: 10,
+    unit: 'pts per 100 m',
+    label: 'Score: extra walking penalty',
+    kind: 'game',
+    source: 'Game-design choice, not a published cost. Charged only for EVA route length beyond the straight line from the habitat to the science site, so a route with no waypoints costs nothing.',
+  },
   SCORE_DOSE_PENALTY_AT_LIMIT: {
     value: 400,
     unit: 'pts at 100% of limit',

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { V, FlatTerrain, distance, inShieldCone, terrainPathLengthM } from '../src/physics';
 import { LEVELS, SCIENCE_SITE, defaultSettings, referenceLayout, startLayout } from '../src/game/levels';
 import { CONSTANTS } from '../src/physics/constants';
-import { evaluate, evaRoute, shieldingPenalty } from '../src/game/scoring';
+import { evaluate, evaRoute, extraWalkPenalty, shieldingPenalty } from '../src/game/scoring';
 import { explain } from '../src/game/explain';
 import { NO_COLOR_RATIO, doseColor } from '../src/ui/heatmap';
 import { loadShippedTerrain } from './helpers';
@@ -182,6 +182,32 @@ describe('V-14 scoring', () => {
     const a = evaluate(referenceLayout(), s, level1, terrain);
     expect(a.scoreParts.shielding).toBeCloseTo(-66.4, 1);
     expect(a.score).toBe(Math.round(Object.values(a.scoreParts).reduce((x, y) => x + y, 0)));
+  });
+  it('extra walking costs 10 points per 100 m beyond the straight line', () => {
+    expect(V.SCORE_EXTRA_WALK_PENALTY_PER_100M).toBe(10);
+    expect(CONSTANTS.SCORE_EXTRA_WALK_PENALTY_PER_100M.kind).toBe('game');
+    expect(extraWalkPenalty(684, 684)).toBe(0);
+    expect(extraWalkPenalty(784, 684)).toBeCloseTo(10, 9);
+    expect(extraWalkPenalty(1684, 684)).toBeCloseTo(100, 9);
+  });
+  it('a route with no waypoints pays nothing, in both levels and after moving the habitat', () => {
+    for (const level of LEVELS) {
+      const start = startLayout(level.id);
+      const moved = { ...start, habitat: { x: start.habitat.x + 300, y: start.habitat.y - 200 } };
+      expect(evaluate(start, s, level, terrain).scoreParts.walking).toBeCloseTo(0, 9);
+      expect(evaluate(moved, s, level, terrain).scoreParts.walking).toBeCloseTo(0, 9);
+    }
+  });
+  it('a waypoint detour can still solve Level 2, but the extra walk costs points', () => {
+    const start = startLayout(2);
+    const { habitat } = start;
+    const waypoint = { x: habitat.x + 300, y: (habitat.y + SCIENCE_SITE.y) / 2 };
+    const ev = evaluate({ ...start, waypoints: [waypoint] }, s, level2, terrain);
+    const route = distance(habitat, waypoint) + distance(waypoint, SCIENCE_SITE);
+    expect(ev.withinLimit).toBe(true);
+    expect(ev.scoreParts.walking).toBeCloseTo(-(route - distance(habitat, SCIENCE_SITE)) / 10, 6);
+    expect(ev.scoreParts.walking).toBeLessThan(0);
+    expect(ev.score).toBe(Math.round(Object.values(ev.scoreParts).reduce((x, y) => x + y, 0)));
   });
   it('maximum shielding is a trade-off: worth it close to the reactor, not far away', () => {
     const { habitat } = referenceLayout();

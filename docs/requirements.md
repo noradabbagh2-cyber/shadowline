@@ -5,7 +5,7 @@ method, and the evidence that closes it.
 
 - **Method**: T = automated test (`npm test`), A = analysis, D = demonstration in the running game, I = inspection of code/docs.
 - **Test IDs** (`V-xx`) are the `describe` block names in `tests/`. Run them all with `npm test`.
-- **Status** reflects the run on 2026-12-27 (109 of 109 tests passing). The submitted hackathon version (git tag
+- **Status** reflects the run on 2026-12-27 (113 of 113 tests passing). The submitted hackathon version (git tag
   `hackathon-version`) had 94 tests.
 
 ## Physics
@@ -40,7 +40,7 @@ method, and the evidence that closes it.
 | R-16 | Level 2 with the same layout shall exceed the 20 mSv limit. | Project brief (gap 1) | Must | T | [V-12](../tests/game.test.ts) (59 mSv on real terrain) | Pass |
 | R-17 | Level 2 shall be solvable by distance, by a regolith berm, and by keeping the EVA route inside the shield shadow. | Project brief | Must | T + D | [V-13, V-13b](../tests/game.test.ts) | Pass |
 | R-18 | Any layout over 20 mSv reactor dose shall be a hard fail (no score, cannot be submitted). | Project brief | Must | T + D | [V-12](../tests/game.test.ts); Submit button disabled | Pass |
-| R-19 | The score shall reward power delivered and penalize cable mass, regolith moved, habitat shielding, and dose (ALARA). | Project brief; shielding added from player feedback | Must | T | [V-14](../tests/game.test.ts) | Pass |
+| R-19 | The score shall reward power delivered and penalize cable mass, regolith moved, habitat shielding, extra walking, and dose (ALARA). | Project brief; shielding added from player feedback, walking from testing | Must | T | [V-14](../tests/game.test.ts) | Pass |
 | R-20 | The game shall explain in plain language why a layout fails, with numbers. | Challenge audience (beginner/youth) | Must | T + D | [V-15](../tests/game.test.ts) | Pass |
 | R-21 | The game shall never describe a layout as "safe"; it shall say "within NASA-STD-3001 limits under these assumptions". | Project constraint | Must | T | [V-15, V-16](../tests/game.test.ts) | Pass |
 | R-22 | The game title shall be "Shadowline — lunar reactor siting game" and shall not use the NASA name in the title or logo. | Space Apps naming rules | Must | I | `index.html`, panel header | Pass |
@@ -67,6 +67,7 @@ method, and the evidence that closes it.
 | R-36 | The legend shall explain what areas with no color mean. | Player feedback | Should | T + D | [V-18](../tests/game.test.ts) (no color at 0.2 mSv and below); browser walkthrough | Pass |
 | R-37 | The terms mSv, EVA, ALARA, regolith and kWe shall each have a short plain-language explanation where they appear in the side panel. | Player feedback | Should | T + D | [V-19](../tests/terms.test.tsx); browser walkthrough with mouse, keyboard and simulated touch | Pass |
 | R-38 | Better habitat shielding shall cost points: 20 per halving of the indoor dose (game-design choice, not a published value). | Player feedback | Should | T + D | [V-14](../tests/game.test.ts) | Pass |
+| R-39 | EVA route length beyond the straight line from the habitat to the science site shall cost points: 10 per 100 m (game-design choice, not a published value). | Testing after player feedback | Should | T + D | [V-14](../tests/game.test.ts) | Pass |
 
 ## Not yet verified (validation, needs people)
 

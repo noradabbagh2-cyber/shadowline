@@ -396,7 +396,7 @@ export function MapCanvas(props: Props) {
       {tool !== 'move' && (
         <div className="map-hint">
           {tool === 'waypoint'
-            ? 'Click the map to add an EVA waypoint.'
+            ? `Click the map to add an EVA waypoint. Every extra 100 m of walking costs ${V.SCORE_EXTRA_WALK_PENALTY_PER_100M} points.`
             : `Press and drag to draw a ${V.BERM_HEIGHT_M} m tall regolith berm. It only helps if the sight line from the reactor to the crew passes below its top, so build close to the reactor.`}
         </div>
       )}

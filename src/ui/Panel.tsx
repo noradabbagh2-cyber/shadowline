@@ -131,7 +131,8 @@ export function Readouts({ ev, level }: { ev: Evaluation; level: Level }) {
         </div>
         <div className="note">
           Power {signed(ev.scoreParts.power)} · cable {signed(ev.scoreParts.cable)} · {markScore('regolith')}{' '}
-          {signed(ev.scoreParts.regolith)} · shielding {signed(ev.scoreParts.shielding)} · dose{' '}
+          {signed(ev.scoreParts.regolith)} · shielding {signed(ev.scoreParts.shielding)} · extra walking{' '}
+          {signed(ev.scoreParts.walking)} · dose{' '}
           <span className="nowrap">({markScore('ALARA')})</span> {signed(ev.scoreParts.dose)}
         </div>
       </div>
